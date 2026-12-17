@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark-blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ToDo Work" />
+  <title>ToDo — Tareas Diarias</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="workspace">
+    <!-- Sidebar / Resumen -->
+    <aside class="sidebar anim-in" style="--delay: 0ms">
+      <div class="brand-row">
+        <div class="brand-left">
+          <span class="brand-icon" aria-hidden="true">✓</span>
+          <div>
+            <h1 class="brand-title">ToDo Trabajo</h1>
+            <p id="lbl-fecha-hoy" class="brand-sub"></p>
+          </div>
+        </div>
+        <span id="sync-status" class="sync-dot" title="Sincronizando..."></span>
+      </div>
+
+      <!-- Progreso del día -->
+      <section class="panel progress-card">
+        <div class="progress-head">
+          <span class="panel-label">Progreso del día</span>
+          <span id="lbl-progreso-pct" class="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="stats-row">
+          <div class="stat-pill">
+            <span id="stat-pendientes" class="stat-num">0</span>
+            <span class="stat-txt">Pendientes</span>
+          </div>
+          <div class="stat-pill">
+            <span id="stat-completadas" class="stat-num">0</span>
+            <span class="stat-txt">Completadas</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Vistas rápidas -->
+      <nav class="panel nav-views" aria-label="Filtros de vista">
+        <button type="button" class="view-btn active" data-view="hoy">
+          <span>Hoy</span>
+          <span id="cnt-hoy" class="view-count">0</span>
+        </button>
+        <button type="button" class="view-btn" data-view="proximas">
+          <span>Próximas</span>
+          <span id="cnt-proximas" class="view-count">0</span>
+        </button>
+        <button type="button" class="view-btn" data-view="todas">
+          <span>Todas</span>
+          <span id="cnt-todas" class="view-count">0</span>
+        </button>
+        <button type="button" class="view-btn" data-view="completadas">
+          <span>Completadas</span>
+          <span id="cnt-completadas" class="view-count">0</span>
+        </button>
+      </nav>
+
+      <!-- Personalización -->
+      <section class="panel custom-panel">
+        <span class="panel-label">Personalización</span>
+        <div class="theme-dots" role="group" aria-label="Color de tema">
+          <button type="button" class="theme-dot" data-theme-pick="dark-blue" style="--dot:#1F6FEB" title="Azul Noche"></button>
+          <button type="button" class="theme-dot" data-theme-pick="dark-emerald" style="--dot:#2EA043" title="Esmeralda"></button>
+          <button type="button" class="theme-dot" data-theme-pick="dark-violet" style="--dot:#8957E5" title="Violeta"></button>
+          <button type="button" class="theme-dot" data-theme-pick="dark-amber" style="--dot:#D97706" title="Ámbar"></button>
+          <button type="button" class="theme-dot" data-theme-pick="light" style="--dot:#F0F6FC" title="Modo Claro"></button>
+        </div>
+
+        <button id="btn-notif-perm" type="button" class="btn-ghost-sm">
+          🔔 Activar avisos de escritorio
+        </button>
+      </section>
+    </aside>
+
+    <!-- Panel principal de tareas -->
+    <main class="main-col anim-in" style="--delay: 70ms">
+      <section class="panel composer-panel">
+        <form id="task-form" class="task-form">
+          <div class="composer-top">
+            <input
+              id="inp-titulo"
+              type="text"
+              placeholder="Nueva tarea de trabajo... (Enter para agregar)"
+              maxlength="160"
+              required
+              autocomplete="off"
+            />
+            <button id="btn-add" type="submit" class="btn-add">Agregar</button>
+          </div>
+
+          <div class="composer-meta">
+            <label class="meta-field">
+              <span>Fecha</span>
+              <input id="inp-fecha" type="date" required />
+            </label>
+            <label class="meta-field">
+              <span>Hora</span>
+              <input id="inp-hora" type="time" />
+            </label>
+            <label class="meta-field">
+              <span>Prioridad</span>
+              <select id="inp-prioridad">
+                <option value="alta">Alta</option>
+                <option value="media" selected>Media</option>
+                <option value="baja">Baja</option>
+              </select>
+            </label>
+            <label class="meta-field">
+              <span>Etiqueta</span>
+              <select id="inp-etiqueta">
+                <option value="Trabajo" selected>Trabajo</option>
+                <option value="Urgente">Urgente</option>
+                <option value="Seguimiento">Seguimiento</option>
+                <option value="Personal">Personal</option>
+              </select>
+            </label>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel list-panel">
+        <div class="list-head">
+          <h2 id="lbl-view-title" class="list-title">Tareas de hoy</h2>
+          <div class="list-actions">
+            <input id="inp-buscar" type="search" class="search-inp" placeholder="Buscar..." />
+            <button id="btn-clear-done" type="button" class="btn-clear-done" title="Borrar tareas completadas">
+              Limpiar hechas
+            </button>
+          </div>
+        </div>
+
+        <ul id="task-list" class="task-list"></ul>
+        <div id="empty-state" class="empty-state" hidden>
+          <span class="empty-emoji">✨</span>
+          <p>No hay tareas en esta vista</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
