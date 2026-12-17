@@ -38,49 +38,40 @@
       </div>
     </header>
 
-    <!-- Recordatorios arriba: Atrasados y Prioritarios -->
-    <section class="alerts-grid" aria-label="Recordatorios importantes">
-      <article class="alert-box alert-box--late">
-        <div class="alert-head">
-          <span class="alert-title">⚠️ Atrasadas</span>
-          <span id="cnt-atrasadas" class="alert-count alert-count--late">0</span>
-        </div>
-        <ul id="list-atrasadas" class="alert-list"></ul>
-        <p id="empty-atrasadas" class="alert-empty">Sin tareas atrasadas</p>
-      </article>
+    <!-- Mitad izquierda (Atrasadas + Calendario) / Mitad derecha (Hoy + Tareas) -->
+    <section class="split-grid">
+      <div class="left-col">
+        <!-- Atrasadas compactas -->
+        <article class="panel alert-box--late">
+          <div class="alert-head">
+            <span class="alert-title">⚠️ Atrasadas</span>
+            <span id="cnt-atrasadas" class="alert-count--late">0</span>
+          </div>
+          <ul id="list-atrasadas" class="alert-list"></ul>
+          <p id="empty-atrasadas" class="alert-empty">Sin tareas atrasadas</p>
+        </article>
 
-      <article class="alert-box alert-box--prio">
-        <div class="alert-head">
-          <span class="alert-title">🔥 Prioritarias</span>
-          <span id="cnt-prioritarias" class="alert-count alert-count--prio">0</span>
-        </div>
-        <ul id="list-prioritarias" class="alert-list"></ul>
-        <p id="empty-prioritarias" class="alert-empty">Sin tareas prioritarias</p>
-      </article>
-    </section>
+        <!-- Calendario mensual -->
+        <aside class="panel cal-panel" aria-label="Calendario">
+          <div class="cal-nav">
+            <button id="btn-prev-mes" type="button" class="cal-nav-btn" aria-label="Mes anterior">◀</button>
+            <h2 id="lbl-mes-ano" class="cal-title"></h2>
+            <button id="btn-next-mes" type="button" class="cal-nav-btn" aria-label="Mes siguiente">▶</button>
+          </div>
 
-    <!-- Zona principal: Calendario en medio/izquierda + Agenda por día/hora/categoría -->
-    <section class="core-grid">
-      <!-- Calendario mensual -->
-      <aside class="panel cal-panel" aria-label="Calendario">
-        <div class="cal-nav">
-          <button id="btn-prev-mes" type="button" class="cal-nav-btn" aria-label="Mes anterior">◀</button>
-          <h2 id="lbl-mes-ano" class="cal-title"></h2>
-          <button id="btn-next-mes" type="button" class="cal-nav-btn" aria-label="Mes siguiente">▶</button>
-        </div>
+          <div class="cal-weekdays" aria-hidden="true">
+            <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+          </div>
+          <div id="cal-grid" class="cal-grid"></div>
 
-        <div class="cal-weekdays" aria-hidden="true">
-          <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
-        </div>
-        <div id="cal-grid" class="cal-grid"></div>
+          <div class="cal-footer">
+            <button id="btn-ir-hoy" type="button" class="btn-hoy">Ir a hoy</button>
+            <span id="lbl-dia-resumen" class="cal-summary">0 pendientes</span>
+          </div>
+        </aside>
+      </div>
 
-        <div class="cal-footer">
-          <button id="btn-ir-hoy" type="button" class="btn-hoy">Ir a hoy</button>
-          <span id="lbl-dia-resumen" class="cal-summary">0 pendientes</span>
-        </div>
-      </aside>
-
-      <!-- Agenda del día seleccionado -->
+      <!-- Mitad derecha: Agenda del día -->
       <main class="panel day-panel" aria-label="Agenda del día">
         <div class="day-header">
           <div>
@@ -93,41 +84,45 @@
           </div>
         </div>
 
-        <!-- Filtro de categorías -->
+        <!-- Píldoras de categoría con su color -->
         <div class="cat-pills" role="group" aria-label="Filtrar por categoría">
           <button type="button" class="cat-pill active" data-cat="Todas">Todas</button>
-          <button type="button" class="cat-pill" data-cat="Trabajo">Trabajo</button>
-          <button type="button" class="cat-pill" data-cat="Urgente">Urgente</button>
-          <button type="button" class="cat-pill" data-cat="Seguimiento">Seguimiento</button>
-          <button type="button" class="cat-pill" data-cat="Personal">Personal</button>
+          <button type="button" class="cat-pill cat-pill--trabajo" data-cat="Trabajo">Trabajo</button>
+          <button type="button" class="cat-pill cat-pill--urgente" data-cat="Urgente">Urgente</button>
+          <button type="button" class="cat-pill cat-pill--seguimiento" data-cat="Seguimiento">Seguimiento</button>
+          <button type="button" class="cat-pill cat-pill--personal" data-cat="Personal">Personal</button>
         </div>
 
-        <!-- Captura rápida para el día seleccionado -->
+        <!-- Formulario en 2 líneas (Enter para agregar, sin botón +) -->
         <form id="task-form" class="quick-form">
           <input
             id="inp-titulo"
             type="text"
-            placeholder="Agregar tarea o recordatorio..."
+            class="quick-title"
+            placeholder="Escribe un recordatorio o tarea y presiona Enter..."
             maxlength="160"
             required
             autocomplete="off"
           />
-          <input id="inp-hora" type="time" title="Hora (opcional)" />
-          <select id="inp-categoria" title="Categoría">
-            <option value="Trabajo" selected>Trabajo</option>
-            <option value="Urgente">Urgente</option>
-            <option value="Seguimiento">Seguimiento</option>
-            <option value="Personal">Personal</option>
-          </select>
-          <select id="inp-prioridad" title="Prioridad">
-            <option value="alta">Alta</option>
-            <option value="media" selected>Media</option>
-            <option value="baja">Baja</option>
-          </select>
-          <button type="submit" class="btn-add">+</button>
+          <div class="quick-subrow">
+            <input id="inp-hora" type="time" title="Hora (opcional)" />
+            <select id="inp-categoria" title="Categoría">
+              <option value="Trabajo" selected>Trabajo</option>
+              <option value="Urgente">Urgente</option>
+              <option value="Seguimiento">Seguimiento</option>
+              <option value="Personal">Personal</option>
+            </select>
+            <select id="inp-aviso" title="Recordatorio / Notificación">
+              <option value="none">Sin aviso</option>
+              <option value="aviso_0" selected>A la hora</option>
+              <option value="aviso_5">5 min antes</option>
+              <option value="aviso_15">15 min antes</option>
+              <option value="aviso_30">30 min antes</option>
+            </select>
+          </div>
         </form>
 
-        <!-- Lista agrupada por hora o categoría -->
+        <!-- Lista agrupada -->
         <div id="day-groups" class="day-groups"></div>
         <div id="empty-day" class="empty-state" hidden>
           <span>✨</span>
@@ -157,7 +152,7 @@
       </div>
 
       <div class="modal-section">
-        <span class="modal-label">Recordatorios y mantenimiento</span>
+        <span class="modal-label">Notificaciones y mantenimiento</span>
         <div class="modal-actions">
           <button id="btn-notif-perm" type="button" class="btn-modal">🔔 Activar avisos de escritorio</button>
           <button id="btn-clear-done" type="button" class="btn-modal btn-modal--danger">🗑 Eliminar todas las completadas</button>

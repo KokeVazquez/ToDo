@@ -2,7 +2,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, TABLA_TAREAS } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-const CACHE_KEY = "todo_work_cache_v2";
+const CACHE_KEY = "todo_work_cache_v3";
 const THEME_KEY = "todo_work_theme_v1";
 
 const NOMBRE_MESES = [
@@ -10,11 +10,19 @@ const NOMBRE_MESES = [
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
 ];
 
+const AVISO_LABELS = {
+  none: "",
+  aviso_0: "A la hora",
+  aviso_5: "5m antes",
+  aviso_15: "15m antes",
+  aviso_30: "30m antes",
+};
+
 let tareas = [];
 let fechaSeleccionada = hoyIso();
 let calAnio = new Date().getFullYear();
-let calMes = new Date().getMonth(); // 0..11
-let modoVista = "hora"; // "hora" | "categoria"
+let calMes = new Date().getMonth();
+let modoVista = "hora";
 let categoriaFiltro = "Todas";
 const avisosEnviados = new Set();
 
@@ -27,10 +35,6 @@ const syncDot = document.getElementById("sync-status");
 const cntAtrasadas = document.getElementById("cnt-atrasadas");
 const listAtrasadas = document.getElementById("list-atrasadas");
 const emptyAtrasadas = document.getElementById("empty-atrasadas");
-
-const cntPrioritarias = document.getElementById("cnt-prioritarias");
-const listPrioritarias = document.getElementById("list-prioritarias");
-const emptyPrioritarias = document.getElementById("empty-prioritarias");
 
 const btnPrevMes = document.getElementById("btn-prev-mes");
 const btnNextMes = document.getElementById("btn-next-mes");
@@ -45,7 +49,7 @@ const taskForm = document.getElementById("task-form");
 const inpTitulo = document.getElementById("inp-titulo");
 const inpHora = document.getElementById("inp-hora");
 const inpCategoria = document.getElementById("inp-categoria");
-const inpPrioridad = document.getElementById("inp-prioridad");
+const inpAviso = document.getElementById("inp-aviso");
 const dayGroups = document.getElementById("day-groups");
 const emptyDay = document.getElementById("empty-day");
 
@@ -66,6 +70,11 @@ function hoyIso() {
 function horaActualHHMM() {
   const d = new Date();
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function toMinutes(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
 }
 
 function toIsoDate(y, mZeroBased, d) {
@@ -90,7 +99,26 @@ function showToast(msg, isError = false) {
   toastEl.style.borderColor = isError ? "var(--danger)" : "var(--border)";
   toastEl.classList.add("show");
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1800);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+}
+
+function sonarChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(660, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.35);
+  } catch {
+    // Audio no disponible
+  }
 }
 
 function setSyncState(state, title) {
@@ -151,11 +179,14 @@ async function agregarTarea(e) {
   const titulo = inpTitulo.value.trim();
   if (!titulo) return;
 
+  const hora = inpHora.value || "";
+  const aviso = hora ? inpAviso.value : "none";
+
   const nueva = {
     titulo,
     fecha: fechaSeleccionada,
-    hora: inpHora.value || "",
-    prioridad: inpPrioridad.value || "media",
+    hora,
+    prioridad: aviso,
     etiqueta: inpCategoria.value || "Trabajo",
     completada: false,
   };
@@ -175,7 +206,7 @@ async function agregarTarea(e) {
     inpTitulo.value = "";
     inpHora.value = "";
     renderAll();
-    showToast("✓ Tarea agregada");
+    showToast("✓ Recordatorio agregado");
   } catch (err) {
     console.error(err);
     setSyncState("offline", "Error al guardar");
@@ -250,7 +281,7 @@ async function eliminarTarea(id) {
     if (error) throw error;
     guardarCache();
     setSyncState("synced", "Sincronizado");
-    showToast("🗑 Tarea eliminada");
+    showToast("🗑 Eliminada");
   } catch (err) {
     console.error(err);
     tareas = prev;
@@ -282,13 +313,9 @@ async function limpiarCompletadas() {
   }
 }
 
-function renderAlertas() {
+function renderAtrasadas() {
   const atrasadas = tareas
     .filter(esAtrasada)
-    .sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.hora || "99:99").localeCompare(b.hora || "99:99"));
-
-  const prioritarias = tareas
-    .filter((t) => !t.completada && t.prioridad === "alta")
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.hora || "99:99").localeCompare(b.hora || "99:99"));
 
   cntAtrasadas.textContent = String(atrasadas.length);
@@ -323,34 +350,6 @@ function renderAlertas() {
     li.append(chk, title, meta, btnHoy);
     listAtrasadas.appendChild(li);
   }
-
-  cntPrioritarias.textContent = String(prioritarias.length);
-  listPrioritarias.innerHTML = "";
-  emptyPrioritarias.hidden = prioritarias.length > 0;
-
-  for (const t of prioritarias) {
-    const li = document.createElement("li");
-    li.className = "alert-item";
-
-    const chk = document.createElement("button");
-    chk.type = "button";
-    chk.className = "btn-mini-check";
-    chk.title = "Completar";
-    chk.addEventListener("click", () => alternarTarea(t.id));
-
-    const title = document.createElement("span");
-    title.className = "alert-item-title";
-    title.textContent = t.titulo;
-    title.style.cursor = "pointer";
-    title.addEventListener("click", () => seleccionarFecha(t.fecha));
-
-    const meta = document.createElement("span");
-    meta.className = "alert-item-meta";
-    meta.textContent = `${t.etiqueta}${t.hora ? ` · ${t.hora}` : ""}`;
-
-    li.append(chk, title, meta);
-    listPrioritarias.appendChild(li);
-  }
 }
 
 function seleccionarFecha(iso) {
@@ -367,7 +366,7 @@ function renderCalendario() {
   calGrid.innerHTML = "";
 
   const primerDia = new Date(calAnio, calMes, 1);
-  const offset = (primerDia.getDay() + 6) % 7; // Lunes = 0
+  const offset = (primerDia.getDay() + 6) % 7;
   const totalDias = new Date(calAnio, calMes + 1, 0).getDate();
   const hoy = hoyIso();
 
@@ -407,8 +406,9 @@ function renderCalendario() {
 }
 
 function crearElementoTarea(t) {
+  const catClass = (t.etiqueta || "Trabajo").toLowerCase();
   const li = document.createElement("li");
-  li.className = `task-item${t.completada ? " done" : ""}`;
+  li.className = `task-item task-item--${catClass}${t.completada ? " done" : ""}`;
 
   const chk = document.createElement("button");
   chk.type = "button";
@@ -422,15 +422,16 @@ function crearElementoTarea(t) {
   const title = document.createElement("span");
   title.className = "task-title";
   title.textContent = t.titulo;
+  main.appendChild(title);
 
-  const meta = document.createElement("div");
-  meta.className = "task-meta";
-  meta.innerHTML = `
-    <span class="tag">${t.hora || "Sin hora"}</span>
-    <span class="tag">${t.etiqueta}</span>
-    <span class="tag tag-${t.prioridad}">${t.prioridad}</span>
-  `;
-  main.append(title, meta);
+  // Solo mostrar hora y aviso si tiene hora asignada (sin etiquetas redundantes)
+  if (t.hora) {
+    const timeRow = document.createElement("div");
+    timeRow.className = "task-time-row";
+    const avisoTxt = AVISO_LABELS[t.prioridad] ? ` · 🔔 ${AVISO_LABELS[t.prioridad]}` : "";
+    timeRow.textContent = `🕒 ${t.hora}${avisoTxt}`;
+    main.appendChild(timeRow);
+  }
 
   const del = document.createElement("button");
   del.type = "button";
@@ -465,22 +466,17 @@ function renderAgendaDia() {
   emptyDay.hidden = delDia.length > 0;
   if (!delDia.length) return;
 
-  // Ordenar base: pendientes arriba, luego hora/prioridad
-  const pesoPrio = { alta: 0, media: 1, baja: 2 };
   const ordenadas = [...delDia].sort((a, b) => {
     if (a.completada !== b.completada) return a.completada ? 1 : -1;
-    if (modoVista === "hora") {
-      const ha = a.hora || "99:99";
-      const hb = b.hora || "99:99";
-      if (ha !== hb) return ha.localeCompare(hb);
-    }
-    return (pesoPrio[a.prioridad] ?? 1) - (pesoPrio[b.prioridad] ?? 1);
+    const ha = a.hora || "99:99";
+    const hb = b.hora || "99:99";
+    return ha.localeCompare(hb);
   });
 
   const grupos = new Map();
   if (modoVista === "hora") {
     for (const t of ordenadas) {
-      const clave = t.hora ? `🕒 ${t.hora}` : "📌 Sin hora asignada";
+      const clave = t.hora ? `🕒 ${t.hora}` : "📌 Sin hora";
       if (!grupos.has(clave)) grupos.set(clave, []);
       grupos.get(clave).push(t);
     }
@@ -488,7 +484,7 @@ function renderAgendaDia() {
     const ordenCats = ["Urgente", "Trabajo", "Seguimiento", "Personal"];
     for (const cat of ordenCats) {
       const items = ordenadas.filter((t) => t.etiqueta === cat);
-      if (items.length) grupos.set(`📁 ${cat}`, items);
+      if (items.length) grupos.set(cat, items);
     }
   }
 
@@ -520,22 +516,35 @@ function renderProgresoHoy() {
 
 function renderAll() {
   renderProgresoHoy();
-  renderAlertas();
+  renderAtrasadas();
   renderCalendario();
   renderAgendaDia();
 }
 
+// Sistema de notificaciones programadas (A la hora / 5 / 15 / 30 min antes)
 function revisarAvisos() {
   const hoy = hoyIso();
-  const hhmm = horaActualHHMM();
+  const nowMin = toMinutes(horaActualHHMM());
+
   for (const t of tareas) {
     if (t.completada || t.fecha !== hoy || !t.hora) continue;
-    const key = `${t.id}_${hoy}_${t.hora}`;
-    if (t.hora === hhmm && !avisosEnviados.has(key)) {
+    const aviso = t.prioridad || "aviso_0";
+    if (!aviso.startsWith("aviso_")) continue;
+
+    const anticipacion = parseInt(aviso.replace("aviso_", ""), 10);
+    if (Number.isNaN(anticipacion)) continue;
+
+    const targetMin = toMinutes(t.hora) - anticipacion;
+    const key = `${t.id}_${hoy}_${t.hora}_${anticipacion}`;
+    if (nowMin === targetMin && !avisosEnviados.has(key)) {
       avisosEnviados.add(key);
-      showToast(`⏰ ${t.titulo}`);
+      const detalle = anticipacion === 0 ? `Ahora (${t.hora})` : `En ${anticipacion} min (${t.hora})`;
+      sonarChime();
+      showToast(`⏰ ${detalle}: ${t.titulo}`);
       if ("Notification" in window && Notification.permission === "granted") {
-        new Notification("ToDo Trabajo", { body: `${t.hora} — ${t.titulo}` });
+        new Notification(`Recordatorio · ${t.etiqueta}`, {
+          body: `${detalle} — ${t.titulo}`,
+        });
       }
     }
   }
@@ -592,7 +601,6 @@ document.querySelectorAll(".cat-pill").forEach((btn) => {
   });
 });
 
-// Modal Ajustes
 btnOpenSettings.addEventListener("click", () => {
   settingsBackdrop.hidden = false;
 });
@@ -636,4 +644,4 @@ actualizarBotonNotif();
 cargarCache();
 renderAll();
 sincronizar();
-setInterval(revisarAvisos, 30000);
+setInterval(revisarAvisos, 15000);
