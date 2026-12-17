@@ -256,6 +256,10 @@ body {
   padding: 13px;
 }
 
+.panel[hidden] {
+  display: none;
+}
+
 /* Atrasadas compactas */
 .alert-box--late {
   border-left: 3px solid var(--danger);

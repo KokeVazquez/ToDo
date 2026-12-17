@@ -41,8 +41,8 @@
     <!-- Mitad izquierda (Atrasadas + Calendario) / Mitad derecha (Hoy + Tareas) -->
     <section class="split-grid">
       <div class="left-col">
-        <!-- Atrasadas compactas -->
-        <article class="panel alert-box--late">
+        <!-- Atrasadas compactas (solo visible si hay atrasadas) -->
+        <article id="panel-atrasadas" class="panel alert-box--late" hidden>
           <div class="alert-head">
             <span class="alert-title">⚠️ Atrasadas</span>
             <span id="cnt-atrasadas" class="alert-count--late">0</span>

@@ -41,6 +41,7 @@ const lblProgresoPct = document.getElementById("lbl-progreso-pct");
 const progressFill = document.getElementById("progress-fill");
 const syncDot = document.getElementById("sync-status");
 
+const panelAtrasadas = document.getElementById("panel-atrasadas");
 const cntAtrasadas = document.getElementById("cnt-atrasadas");
 const listAtrasadas = document.getElementById("list-atrasadas");
 const emptyAtrasadas = document.getElementById("empty-atrasadas");
@@ -335,6 +336,7 @@ function renderAtrasadas() {
     .filter(esAtrasada)
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.hora || "99:99").localeCompare(b.hora || "99:99"));
 
+  panelAtrasadas.hidden = atrasadas.length === 0;
   cntAtrasadas.textContent = String(atrasadas.length);
   listAtrasadas.innerHTML = "";
   emptyAtrasadas.hidden = atrasadas.length > 0;
