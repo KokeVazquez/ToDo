@@ -454,6 +454,19 @@ function guardarCategorias() {
   }
 }
 
+function eliminarCategoria(nombre) {
+  if (categorias.length <= 1) {
+    showToast("Debe quedar al menos 1 categoría", true);
+    return;
+  }
+  if (!confirm(`¿Eliminar la categoría "${nombre}"?`)) return;
+  categorias = categorias.filter((c) => c.name !== nombre);
+  if (categoriaFiltro === nombre) categoriaFiltro = "Todas";
+  guardarCategorias();
+  renderCategorias();
+  renderAgendaDia();
+  showToast(`🗑 Categoría "${nombre}" eliminada`);
+}
 function getCategoriaColor(nombre) {
   const found = categorias.find((c) => c.name.toLowerCase() === (nombre || "").toLowerCase());
   return found ? found.color : "#388BFD";
@@ -479,10 +492,36 @@ function renderCategorias() {
     const isActive = categoriaFiltro === cat.name;
     btn.className = `cat-pill${isActive ? " active" : ""}`;
     btn.textContent = cat.name;
+    btn.title = "Clic para filtrar · Clic derecho o mantén presionado para eliminar";
     btn.style.color = cat.color;
     btn.style.borderColor = isActive ? cat.color : hexToRgba(cat.color, 0.5);
     btn.style.backgroundColor = isActive ? hexToRgba(cat.color, 0.18) : "";
+
+    let holdTimer = null;
+    let didHold = false;
+    btn.addEventListener("pointerdown", () => {
+      didHold = false;
+      holdTimer = setTimeout(() => {
+        didHold = true;
+        eliminarCategoria(cat.name);
+      }, 550);
+    });
+    const cancelHold = () => {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+    };
+    btn.addEventListener("pointerup", cancelHold);
+    btn.addEventListener("pointerleave", cancelHold);
+    btn.addEventListener("pointercancel", cancelHold);
+    btn.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      cancelHold();
+      eliminarCategoria(cat.name);
+    });
     btn.addEventListener("click", () => {
+      if (didHold) return;
       categoriaFiltro = cat.name;
       renderCategorias();
       renderAgendaDia();
@@ -544,10 +583,38 @@ function renderCategorias() {
   }
 }
 
+async function cambiarCategoriaTarea(id, nuevaCat) {
+  const t = tareas.find((x) => x.id === id);
+  if (!t || t.etiqueta === nuevaCat) return;
+  const prevCat = t.etiqueta;
+  t.etiqueta = nuevaCat;
+  renderAgendaDia();
+
+  setSyncState("syncing", "Moviendo...");
+  try {
+    const { error } = await supabase
+      .from(TABLA_TAREAS)
+      .update({ etiqueta: nuevaCat })
+      .eq("id", id);
+
+    if (error) throw error;
+    guardarCache();
+    setSyncState("synced", "Sincronizado");
+    showToast(`Movida a ${nuevaCat} ✓`);
+  } catch (err) {
+    console.error(err);
+    t.etiqueta = prevCat;
+    renderAgendaDia();
+    setSyncState("offline", "Error al mover");
+    showToast("✕ Error al cambiar categoría", true);
+  }
+}
+
 function crearElementoTarea(t) {
+  const catColor = getCategoriaColor(t.etiqueta);
   const li = document.createElement("li");
   li.className = `task-item${t.completada ? " done" : ""}`;
-  li.style.borderColor = hexToRgba(getCategoriaColor(t.etiqueta), 0.65);
+  li.style.borderColor = hexToRgba(catColor, 0.65);
 
   const chk = document.createElement("button");
   chk.type = "button";
@@ -572,6 +639,26 @@ function crearElementoTarea(t) {
     main.appendChild(timeRow);
   }
 
+  const selCat = document.createElement("select");
+  selCat.className = "task-cat-select";
+  selCat.title = "Cambiar categoría";
+  selCat.style.color = catColor;
+  selCat.style.borderColor = hexToRgba(catColor, 0.45);
+  for (const cat of categorias) {
+    const opt = document.createElement("option");
+    opt.value = cat.name;
+    opt.textContent = cat.name;
+    selCat.appendChild(opt);
+  }
+  if (!categorias.some((c) => c.name === t.etiqueta)) {
+    const extraOpt = document.createElement("option");
+    extraOpt.value = t.etiqueta;
+    extraOpt.textContent = t.etiqueta;
+    selCat.appendChild(extraOpt);
+  }
+  selCat.value = t.etiqueta;
+  selCat.addEventListener("change", () => cambiarCategoriaTarea(t.id, selCat.value));
+
   const del = document.createElement("button");
   del.type = "button";
   del.className = "task-del";
@@ -579,7 +666,7 @@ function crearElementoTarea(t) {
   del.title = "Eliminar";
   del.addEventListener("click", () => eliminarTarea(t.id));
 
-  li.append(chk, main, del);
+  li.append(chk, main, selCat, del);
   return li;
 }
 

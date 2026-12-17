@@ -725,6 +725,22 @@ body {
   color: var(--muted);
 }
 
+.task-cat-select {
+  height: 24px;
+  max-width: 102px;
+  padding: 0 6px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--text-sec);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  flex-shrink: 0;
+}
+
 .task-del {
   width: 26px;
   height: 26px;
