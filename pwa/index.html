@@ -84,14 +84,8 @@
           </div>
         </div>
 
-        <!-- Píldoras de categoría con su color -->
-        <div class="cat-pills" role="group" aria-label="Filtrar por categoría">
-          <button type="button" class="cat-pill active" data-cat="Todas">Todas</button>
-          <button type="button" class="cat-pill cat-pill--trabajo" data-cat="Trabajo">Trabajo</button>
-          <button type="button" class="cat-pill cat-pill--urgente" data-cat="Urgente">Urgente</button>
-          <button type="button" class="cat-pill cat-pill--seguimiento" data-cat="Seguimiento">Seguimiento</button>
-          <button type="button" class="cat-pill cat-pill--personal" data-cat="Personal">Personal</button>
-        </div>
+        <!-- Píldoras de categoría personalizables + botón + -->
+        <div id="cat-pills" class="cat-pills" role="group" aria-label="Filtrar por categoría"></div>
 
         <!-- Formulario en 2 líneas (Enter para agregar, sin botón +) -->
         <form id="task-form" class="quick-form">
@@ -106,12 +100,7 @@
           />
           <div class="quick-subrow">
             <input id="inp-hora" type="time" title="Hora (opcional)" />
-            <select id="inp-categoria" title="Categoría">
-              <option value="Trabajo" selected>Trabajo</option>
-              <option value="Urgente">Urgente</option>
-              <option value="Seguimiento">Seguimiento</option>
-              <option value="Personal">Personal</option>
-            </select>
+            <select id="inp-categoria" title="Categoría"></select>
             <select id="inp-aviso" title="Recordatorio / Notificación">
               <option value="none">Sin aviso</option>
               <option value="aviso_0" selected>A la hora</option>
@@ -157,6 +146,46 @@
           <button id="btn-notif-perm" type="button" class="btn-modal">🔔 Activar avisos de escritorio</button>
           <button id="btn-clear-done" type="button" class="btn-modal btn-modal--danger">🗑 Eliminar todas las completadas</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para crear / gestionar categorías -->
+  <div id="cat-backdrop" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
+      <div class="modal-head">
+        <h2 id="cat-modal-title">Nueva categoría</h2>
+        <button id="btn-close-cat" type="button" class="icon-btn" aria-label="Cerrar">✕</button>
+      </div>
+
+      <form id="cat-form" class="cat-form">
+        <div class="modal-section">
+          <span class="modal-label">Nombre (ej. Minpro, Programación)</span>
+          <input id="inp-cat-nombre" type="text" class="modal-input" maxlength="24" placeholder="Nombre de categoría..." required autocomplete="off" />
+        </div>
+
+        <div class="modal-section">
+          <span class="modal-label">Color</span>
+          <div class="cat-color-row">
+            <div class="cat-swatches">
+              <button type="button" class="cat-swatch" data-color="#388BFD" style="--sw:#388BFD"></button>
+              <button type="button" class="cat-swatch" data-color="#F85149" style="--sw:#F85149"></button>
+              <button type="button" class="cat-swatch" data-color="#F59E0B" style="--sw:#F59E0B"></button>
+              <button type="button" class="cat-swatch" data-color="#3FB950" style="--sw:#3FB950"></button>
+              <button type="button" class="cat-swatch" data-color="#A371F7" style="--sw:#A371F7"></button>
+              <button type="button" class="cat-swatch" data-color="#EC4899" style="--sw:#EC4899"></button>
+              <button type="button" class="cat-swatch" data-color="#14B8A6" style="--sw:#14B8A6"></button>
+            </div>
+            <input id="inp-cat-color" type="color" value="#388BFD" title="Elegir otro color" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn-modal-primary">Guardar categoría</button>
+      </form>
+
+      <div class="modal-section">
+        <span class="modal-label">Tus categorías</span>
+        <ul id="cat-manage-list" class="cat-manage-list"></ul>
       </div>
     </div>
   </div>

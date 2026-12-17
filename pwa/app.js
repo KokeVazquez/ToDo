@@ -4,6 +4,14 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, TABLA_TAREAS } from "./config.j
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const CACHE_KEY = "todo_work_cache_v3";
 const THEME_KEY = "todo_work_theme_v1";
+const CATS_KEY = "todo_work_categories_v1";
+
+const DEFAULT_CATEGORIAS = [
+  { name: "Trabajo", color: "#388BFD" },
+  { name: "Urgente", color: "#F85149" },
+  { name: "Seguimiento", color: "#F59E0B" },
+  { name: "Personal", color: "#3FB950" },
+];
 
 const NOMBRE_MESES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -19,6 +27,7 @@ const AVISO_LABELS = {
 };
 
 let tareas = [];
+let categorias = [];
 let fechaSeleccionada = hoyIso();
 let calAnio = new Date().getFullYear();
 let calMes = new Date().getMonth();
@@ -58,6 +67,14 @@ const btnCloseSettings = document.getElementById("btn-close-settings");
 const settingsBackdrop = document.getElementById("settings-backdrop");
 const btnNotifPerm = document.getElementById("btn-notif-perm");
 const btnClearDone = document.getElementById("btn-clear-done");
+
+const catPillsEl = document.getElementById("cat-pills");
+const catBackdrop = document.getElementById("cat-backdrop");
+const btnCloseCat = document.getElementById("btn-close-cat");
+const catForm = document.getElementById("cat-form");
+const inpCatNombre = document.getElementById("inp-cat-nombre");
+const inpCatColor = document.getElementById("inp-cat-color");
+const catManageList = document.getElementById("cat-manage-list");
 const toastEl = document.getElementById("toast");
 
 let toastTimer = null;
@@ -405,10 +422,132 @@ function renderCalendario() {
   lblDiaResumen.textContent = `${pendSel} pendiente${pendSel === 1 ? "" : "s"}`;
 }
 
+function hexToRgba(hex, alpha) {
+  const clean = (hex || "#388BFD").replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16) || 56;
+  const g = parseInt(clean.slice(2, 4), 16) || 139;
+  const b = parseInt(clean.slice(4, 6), 16) || 253;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function cargarCategorias() {
+  try {
+    const raw = localStorage.getItem(CATS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        categorias = parsed;
+        return;
+      }
+    }
+  } catch {
+    // Ignorar
+  }
+  categorias = [...DEFAULT_CATEGORIAS];
+}
+
+function guardarCategorias() {
+  try {
+    localStorage.setItem(CATS_KEY, JSON.stringify(categorias));
+  } catch {
+    // Ignorar
+  }
+}
+
+function getCategoriaColor(nombre) {
+  const found = categorias.find((c) => c.name.toLowerCase() === (nombre || "").toLowerCase());
+  return found ? found.color : "#388BFD";
+}
+
+function renderCategorias() {
+  // 1. Píldoras de filtro + botón +
+  catPillsEl.innerHTML = "";
+  const btnTodas = document.createElement("button");
+  btnTodas.type = "button";
+  btnTodas.className = `cat-pill${categoriaFiltro === "Todas" ? " active" : ""}`;
+  btnTodas.textContent = "Todas";
+  btnTodas.addEventListener("click", () => {
+    categoriaFiltro = "Todas";
+    renderCategorias();
+    renderAgendaDia();
+  });
+  catPillsEl.appendChild(btnTodas);
+
+  for (const cat of categorias) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const isActive = categoriaFiltro === cat.name;
+    btn.className = `cat-pill${isActive ? " active" : ""}`;
+    btn.textContent = cat.name;
+    btn.style.color = cat.color;
+    btn.style.borderColor = isActive ? cat.color : hexToRgba(cat.color, 0.5);
+    btn.style.backgroundColor = isActive ? hexToRgba(cat.color, 0.18) : "";
+    btn.addEventListener("click", () => {
+      categoriaFiltro = cat.name;
+      renderCategorias();
+      renderAgendaDia();
+    });
+    catPillsEl.appendChild(btn);
+  }
+
+  const btnAddCat = document.createElement("button");
+  btnAddCat.type = "button";
+  btnAddCat.className = "cat-pill-add";
+  btnAddCat.title = "Agregar o editar categorías";
+  btnAddCat.textContent = "+";
+  btnAddCat.addEventListener("click", () => {
+    catBackdrop.hidden = false;
+    inpCatNombre.focus();
+  });
+  catPillsEl.appendChild(btnAddCat);
+
+  // 2. Select del formulario
+  const prevVal = inpCategoria.value;
+  inpCategoria.innerHTML = "";
+  for (const cat of categorias) {
+    const opt = document.createElement("option");
+    opt.value = cat.name;
+    opt.textContent = cat.name;
+    inpCategoria.appendChild(opt);
+  }
+  if (categorias.some((c) => c.name === prevVal)) {
+    inpCategoria.value = prevVal;
+  }
+
+  // 3. Lista dentro del modal de categorías
+  catManageList.innerHTML = "";
+  for (const cat of categorias) {
+    const li = document.createElement("li");
+    li.className = "cat-manage-item";
+    li.innerHTML = `
+      <span class="cat-manage-left">
+        <span class="cat-manage-dot" style="background:${cat.color}"></span>
+        <span>${cat.name}</span>
+      </span>
+    `;
+    if (categorias.length > 1) {
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "cat-manage-del";
+      del.textContent = "✕";
+      del.title = "Eliminar categoría";
+      del.addEventListener("click", () => {
+        categorias = categorias.filter((c) => c.name !== cat.name);
+        if (categoriaFiltro === cat.name) categoriaFiltro = "Todas";
+        guardarCategorias();
+        renderCategorias();
+        renderAgendaDia();
+      });
+      li.appendChild(del);
+    }
+    catManageList.appendChild(li);
+  }
+}
+
 function crearElementoTarea(t) {
-  const catClass = (t.etiqueta || "Trabajo").toLowerCase();
   const li = document.createElement("li");
-  li.className = `task-item task-item--${catClass}${t.completada ? " done" : ""}`;
+  li.className = `task-item${t.completada ? " done" : ""}`;
+  li.style.borderColor = hexToRgba(getCategoriaColor(t.etiqueta), 0.65);
 
   const chk = document.createElement("button");
   chk.type = "button";
@@ -481,10 +620,21 @@ function renderAgendaDia() {
       grupos.get(clave).push(t);
     }
   } else {
-    const ordenCats = ["Urgente", "Trabajo", "Seguimiento", "Personal"];
-    for (const cat of ordenCats) {
-      const items = ordenadas.filter((t) => t.etiqueta === cat);
-      if (items.length) grupos.set(cat, items);
+    const vistasCats = new Set();
+    for (const cat of categorias) {
+      const items = ordenadas.filter((t) => t.etiqueta === cat.name);
+      if (items.length) {
+        grupos.set(cat.name, items);
+        vistasCats.add(cat.name);
+      }
+    }
+    const extras = ordenadas.filter((t) => !vistasCats.has(t.etiqueta));
+    if (extras.length) {
+      for (const t of extras) {
+        const key = t.etiqueta || "Otras";
+        if (!grupos.has(key)) grupos.set(key, []);
+        grupos.get(key).push(t);
+      }
     }
   }
 
@@ -592,13 +742,41 @@ document.querySelectorAll(".mode-btn").forEach((btn) => {
   });
 });
 
-document.querySelectorAll(".cat-pill").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".cat-pill").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    categoriaFiltro = btn.dataset.cat;
-    renderAgendaDia();
+// Eventos de modal categorías
+btnCloseCat.addEventListener("click", () => {
+  catBackdrop.hidden = true;
+});
+catBackdrop.addEventListener("click", (e) => {
+  if (e.target === catBackdrop) catBackdrop.hidden = true;
+});
+
+document.querySelectorAll(".cat-swatch").forEach((sw) => {
+  sw.addEventListener("click", () => {
+    document.querySelectorAll(".cat-swatch").forEach((s) => s.classList.remove("active"));
+    sw.classList.add("active");
+    inpCatColor.value = sw.dataset.color;
   });
+});
+
+catForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const nombre = inpCatNombre.value.trim();
+  const color = inpCatColor.value || "#388BFD";
+  if (!nombre) return;
+
+  const existente = categorias.find((c) => c.name.toLowerCase() === nombre.toLowerCase());
+  if (existente) {
+    existente.color = color;
+  } else {
+    categorias.push({ name: nombre, color });
+  }
+  guardarCategorias();
+  renderCategorias();
+  inpCategoria.value = existente ? existente.name : nombre;
+  renderAgendaDia();
+  inpCatNombre.value = "";
+  catBackdrop.hidden = true;
+  showToast(`✓ Categoría "${nombre}" guardada`);
 });
 
 btnOpenSettings.addEventListener("click", () => {
@@ -641,6 +819,8 @@ lblFechaHoy.textContent = new Date().toLocaleDateString("es-MX", {
 });
 aplicarTema(localStorage.getItem(THEME_KEY) || "dark-blue");
 actualizarBotonNotif();
+cargarCategorias();
+renderCategorias();
 cargarCache();
 renderAll();
 sincronizar();
