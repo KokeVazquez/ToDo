@@ -80,20 +80,27 @@ body {
   display: flex;
   justify-content: center;
   align-items: flex-start;
+  background-image:
+    radial-gradient(circle at 15% 15%, var(--accent-soft), transparent 42%),
+    radial-gradient(circle at 85% 85%, rgba(63, 185, 80, 0.10), transparent 45%);
+  background-attachment: fixed;
 }
 
-/* Marco principal encerrado */
+/* Marco principal encerrado con fondo desenfocado */
 .app-frame {
   width: 100%;
   max-width: 960px;
-  background-color: var(--frame);
-  border: 1px solid var(--border);
+  background-color: color-mix(in srgb, var(--frame) 78%, transparent);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid color-mix(in srgb, var(--border) 85%, rgba(255, 255, 255, 0.08));
   border-radius: 22px;
   padding: 16px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.42);
   display: flex;
   flex-direction: column;
   gap: 14px;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .anim-in {
@@ -231,15 +238,17 @@ body {
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: border-color 0.18s ease, transform 0.12s ease;
+  transition: border-color 0.22s ease, background-color 0.22s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
 }
 
 .icon-btn:hover {
   border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px var(--accent-soft);
 }
 
 .icon-btn:active {
-  transform: scale(0.94);
+  transform: scale(0.92);
 }
 
 /* Split 50/50 */
@@ -431,11 +440,16 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
 }
 
 .cal-day:hover {
   background-color: var(--surface-2);
+  transform: translateY(-1px);
+}
+
+.cal-day:active {
+  transform: scale(0.93);
 }
 
 .cal-day.today {
@@ -445,6 +459,7 @@ body {
 .cal-day.selected {
   background-color: var(--accent);
   color: #FFFFFF;
+  box-shadow: 0 4px 12px var(--accent-soft);
 }
 
 .cal-day.has-tasks::after {
@@ -563,11 +578,15 @@ body {
   padding: 4px 11px;
   border-radius: 99px;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.15s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cat-pill:hover {
+  transform: translateY(-1px);
 }
 
 .cat-pill:active {
-  transform: scale(0.95);
+  transform: scale(0.93);
 }
 
 .cat-pill.active {
@@ -724,8 +743,13 @@ body {
   border-radius: 12px;
   border: 1.5px solid var(--border);
   background-color: var(--surface-2);
-  animation: taskIn 0.22s ease;
-  transition: opacity 0.2s ease, transform 0.15s ease;
+  animation: taskIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.25s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.task-item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
 }
 
 .task-item--trabajo {
@@ -773,11 +797,28 @@ body {
   place-items: center;
   cursor: pointer;
   flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.task-check:hover {
+  border-color: var(--ok);
+  transform: scale(1.08);
+}
+
+.task-check:active {
+  transform: scale(0.88);
 }
 
 .task-item.done .task-check {
   background-color: var(--ok);
   border-color: var(--ok);
+  animation: checkPop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes checkPop {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.16); }
+  100% { transform: scale(1); }
 }
 
 .task-main {
