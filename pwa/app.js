@@ -58,7 +58,6 @@ const lblDiaSub = document.getElementById("lbl-dia-sub");
 const taskForm = document.getElementById("task-form");
 const inpTitulo = document.getElementById("inp-titulo");
 const inpHora = document.getElementById("inp-hora");
-const inpCategoria = document.getElementById("inp-categoria");
 const inpAviso = document.getElementById("inp-aviso");
 const dayGroups = document.getElementById("day-groups");
 const emptyDay = document.getElementById("empty-day");
@@ -205,7 +204,7 @@ async function agregarTarea(e) {
     fecha: fechaSeleccionada,
     hora,
     prioridad: aviso,
-    etiqueta: inpCategoria.value || "Trabajo",
+    etiqueta: categoriaDestinoActual(),
     completada: false,
   };
 
@@ -469,6 +468,13 @@ function eliminarCategoria(nombre) {
   renderAgendaDia();
   showToast(`🗑 Categoría "${nombre}" eliminada`);
 }
+function categoriaDestinoActual() {
+  if (categoriaFiltro !== "Todas" && categorias.some((c) => c.name === categoriaFiltro)) {
+    return categoriaFiltro;
+  }
+  return categorias[0]?.name || "Trabajo";
+}
+
 function getCategoriaColor(nombre) {
   const found = categorias.find((c) => c.name.toLowerCase() === (nombre || "").toLowerCase());
   return found ? found.color : "#388BFD";
@@ -542,18 +548,8 @@ function renderCategorias() {
   });
   catPillsEl.appendChild(btnAddCat);
 
-  // 2. Select del formulario
-  const prevVal = inpCategoria.value;
-  inpCategoria.innerHTML = "";
-  for (const cat of categorias) {
-    const opt = document.createElement("option");
-    opt.value = cat.name;
-    opt.textContent = cat.name;
-    inpCategoria.appendChild(opt);
-  }
-  if (categorias.some((c) => c.name === prevVal)) {
-    inpCategoria.value = prevVal;
-  }
+  // 2. Placeholder dinámico del input según categoría seleccionada
+  inpTitulo.placeholder = `Agregar en ${categoriaDestinoActual()}... (Enter)`;
 
   // 3. Lista dentro del modal de categorías
   catManageList.innerHTML = "";
@@ -860,8 +856,8 @@ catForm.addEventListener("submit", (e) => {
     categorias.push({ name: nombre, color });
   }
   guardarCategorias();
+  categoriaFiltro = existente ? existente.name : nombre;
   renderCategorias();
-  inpCategoria.value = existente ? existente.name : nombre;
   renderAgendaDia();
   inpCatNombre.value = "";
   catBackdrop.hidden = true;
